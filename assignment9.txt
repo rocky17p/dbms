@@ -1,0 +1,116 @@
+🗄️ Step 1: Use or Create the Database
+use college;
+
+🧱 Step 2: CREATE — Insert Documents
+🔹 Insert a single document
+db.students.insertOne({
+  _id: 1, name: "Ravi", age: 21, marks: 85, branch: "CSE", city: "Pune"
+});
+
+🔹 Insert multiple documents
+db.students.insertMany([
+  { _id: 2, name: "Priya", age: 22, marks: 90, branch: "IT", city: "Mumbai" },
+  { _id: 3, name: "Amit", age: 20, marks: 75, branch: "CSE", city: "Delhi" },
+  { _id: 4, name: "Neha", age: 23, marks: 95, branch: "ECE", city: "Pune" },
+  { _id: 5, name: "Ritu", age: 21, marks: 60, branch: "IT", city: "Delhi" }
+]);
+
+🔍 Step 3: READ — Fetch Documents
+🔹 Fetch all documents
+db.students.find();
+
+🔹 Fetch only one document
+db.students.findOne();
+
+🔹 Fetch with condition
+db.students.find({ marks: { $gt: 80 } });
+
+⚙️ Step 4: READ — Logical Operators
+🔹 Students from CSE OR IT branch
+db.students.find({ $or: [ { branch: "CSE" }, { branch: "IT" } ] });
+
+🔹 Students from Pune AND marks > 80
+db.students.find({ $and: [ { city: "Pune" }, { marks: { $gt: 80 } } ] });
+
+🔹 Students NOT from Delhi
+db.students.find({ city: { $not: { $eq: "Delhi" } } });
+
+🔹 Students NOT (CSE or IT)
+db.students.find({ $nor: [ { branch: "CSE" }, { branch: "IT" } ] });
+
+✏️ Step 5: UPDATE — Modify Records
+🔹 Update one student’s marks
+db.students.updateOne(
+  { name: "Ravi" },
+  { $set: { marks: 88 } }
+);
+
+🔹 Increase marks of all CSE students by 5
+db.students.updateMany(
+  { branch: "CSE" },
+  { $inc: { marks: 5 } }
+);
+
+🗑️ Step 6: DELETE — Remove Records
+🔹 Delete one student from Delhi
+db.students.deleteOne({ city: "Delhi" });
+
+🔹 Delete all students with marks < 70
+db.students.deleteMany({ marks: { $lt: 70 } });
+
+💾 Step 7: SAVE — Insert or Update
+db.students.save({
+  _id: 2,
+  name: "Priya",
+  age: 22,
+  marks: 92,
+  branch: "IT",
+  city: "Mumbai"
+});
+
+
+✅ If _id exists → it updates the document
+✅ If _id doesn’t exist → it inserts a new one
+
+⚠️ Note: In newer MongoDB versions, .save() is deprecated — use updateOne() or replaceOne() instead.
+
+🧩 Step 8: Embedded Document and Array Fields
+
+Let’s add embedded and array data to a student record 👇
+
+🧱 Add an embedded document (address) and array (subjects)
+db.students.insertOne({
+  _id: 6,
+  name: "Karan",
+  age: 22,
+  branch: "CSE",
+  marks: 82,
+  address: { city: "Nagpur", pincode: 440001 },
+  subjects: ["DBMS", "OS", "CN"]
+});
+
+🔍 Query using Embedded Fields
+🔹 Find students based on embedded document field
+db.students.find({ "address.city": "Nagpur" });
+
+
+✅ Searches inside the embedded field address.city.
+
+🔍 Array Operations
+🔹 Find students who have “OS” as one of their subjects
+db.students.find({ subjects: { $in: ["OS"] } });
+
+🔹 Add a new subject to the subjects array
+db.students.updateOne(
+  { name: "Karan" },
+  { $push: { subjects: "AI" } }
+);
+
+🔹 Remove a subject from the array
+db.students.updateOne(
+  { name: "Karan" },
+  { $pull: { subjects: "CN" } }
+);
+
+🔹 Find students who study all subjects in a list
+db.students.find({ subjects: { $all: ["DBMS", "OS"] } });

@@ -1,0 +1,74 @@
+package assn8;
+import java.sql.*;
+import java.util.*;
+
+public class jdbcconnectivity {
+
+	public static void main(String[] args) {
+		// TODO Auto-generated method stub
+		String url="jdbc:mysql://127.0.0.1/assn8";
+		String user="root";
+		String pass="rockywins3435";
+		
+		try(Connection con=DriverManager.getConnection(url,user,pass);Scanner sc=new Scanner(System.in)){
+			Class.forName("com.mysql.cj.jdbc.Driver");
+			while(true) {
+				int choice;
+				System.out.println("\n1.Read \n2.Insert \n3.Update \n4.Delete \n5.Exit");
+				System.out.println("Enter the choice");
+				choice=sc.nextInt();
+				if(choice==1) {
+					PreparedStatement ps=con.prepareStatement("Select * from simple_table");
+					ResultSet rs=ps.executeQuery();
+					System.out.println("---Id\tValue");
+					while(rs.next())System.out.println(rs.getInt(1)+"|"+rs.getString(2));
+					System.out.println();
+				}
+				else if(choice==2) {
+					int id;
+					String val;
+					System.out.println("Enter the id");
+					id=sc.nextInt();
+					System.out.println("Enter the value");
+					val=sc.next();
+					PreparedStatement ps=con.prepareStatement("Insert into simple_table values(?,?)");
+					ps.setInt(1,id);
+					ps.setString(2,val);
+					ps.executeUpdate();
+					System.out.println("\nInserted");
+					
+				}
+				else if(choice==3) {
+					int id;
+					String val;
+					System.out.println("Enter the id");
+					id=sc.nextInt();
+					System.out.println("Enter the  new value");
+					val=sc.next();
+					PreparedStatement ps=con.prepareStatement("Update simple_table set val=? where id=?");
+					ps.setString(1, val);
+					ps.setInt(2, id);
+					ps.executeUpdate();
+					System.out.println("\nUpdated");
+				}
+				else if(choice==4) {
+					int id;
+					System.out.println("Enter the id");
+					id=sc.nextInt();
+					PreparedStatement ps=con.prepareStatement("Delete from simple_table where id=?");
+					ps.setInt(1, id);
+					ps.executeUpdate();
+					System.out.println("\nDeleted");
+				}
+				else if(choice==5) break;
+				else {
+					System.out.println("Invalid choice");
+				}
+			}
+		}
+		catch(Exception e){
+			System.out.println("Some error occured");
+		}
+	}
+
+}

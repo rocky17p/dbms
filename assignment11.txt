@@ -1,0 +1,81 @@
+🎯 Aim
+
+To design and implement MapReduce operations in MongoDB to perform sum and average calculations using custom JavaScript functions.
+
+🗄️ Step 1 — Create Database and Collection
+use college;
+
+db.students.insertMany([
+  { _id: 1, name: "Ravi", branch: "CSE", marks: 85 },
+  { _id: 2, name: "Priya", branch: "IT", marks: 90 },
+  { _id: 3, name: "Amit", branch: "CSE", marks: 75 },
+  { _id: 4, name: "Neha", branch: "ECE", marks: 95 },
+  { _id: 5, name: "Ritu", branch: "IT", marks: 60 },
+  { _id: 6, name: "Sanjay", branch: "CSE", marks: 88 },
+  { _id: 7, name: "Kiran", branch: "IT", marks: 73 },
+  { _id: 8, name: "Divya", branch: "ECE", marks: 82 },
+  { _id: 9, name: "Vikas", branch: "CSE", marks: 70 },
+  { _id: 10, name: "Tina", branch: "IT", marks: 65 },
+  { _id: 11, name: "Rohan", branch: "ECE", marks: 91 },
+  { _id: 12, name: "Anita", branch: "CSE", marks: 77 },
+  { _id: 13, name: "Sunil", branch: "IT", marks: 89 },
+  { _id: 14, name: "Pooja", branch: "ECE", marks: 86 },
+  { _id: 15, name: "Asha", branch: "CSE", marks: 92 },
+  { _id: 16, name: "Rahul", branch: "IT", marks: 58 },
+  { _id: 17, name: "Deepa", branch: "ECE", marks: 79 },
+  { _id: 18, name: "Meena", branch: "CSE", marks: 81 },
+  { _id: 19, name: "Rakesh", branch: "IT", marks: 77 },
+  { _id: 20, name: "Nisha", branch: "ECE", marks: 93 }
+]);
+
+
+✅ Inserted 20 documents (minimum required).
+
+🧮 Step 2 — Define Map, Reduce, and Finalize Functions
+🗺️ Map Function
+
+Emits each student’s branch and marks.
+
+var mapBranchMarks = function() {
+  emit(this.branch, this.marks);
+};
+
+➕ Reduce Function
+
+Sums marks and counts number of students per branch.
+
+var reduce = function(branch, marksList) {
+  var totalMarks = Array.sum(marksList);      // SUM operation
+  var Count = marksList.length;
+  var avg=totalMarks/Count;        // For average
+  return { totalMarks: totalMarks, studentCount: studentCount,avgerage:avg };
+};
+
+🚀 Step 3 — Execute MapReduce Operation
+db.students.mapReduce(
+  mapBranchMarks,
+  reduce,
+  {
+    out: "branch_results"
+  }
+);
+
+
+✅ This stores the output in a new collection called branch_results.
+
+📊 Step 4 — View MapReduce Results
+db.branch_results.find().pretty();
+
+🧾 Sample Output
+{
+  "_id": "CSE",
+  "value": { "totalMarks": 568, "studentCount": 6, "avgMarks": 94.6667 }
+}
+{
+  "_id": "IT",
+  "value": { "totalMarks": 552, "studentCount": 6, "avgMarks": 92.0 }
+}
+{
+  "_id": "ECE",
+  "value": { "totalMarks": 526, "studentCount": 5, "avgMarks": 105.2 }
+}

@@ -1,0 +1,33 @@
+CREATE TABLE areas(
+    radius FLOAT,
+    area DECIMAL(10,4)
+);
+
+DELIMITER //
+
+CREATE PROCEDURE cal_area(IN r FLOAT)
+BEGIN
+    DECLARE a DECIMAL(10,4);
+
+    IF r < 5 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Radius less than 5';
+    ELSEIF r > 10 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Radius greater than 10';
+    ELSE
+        SET a = PI() * r * r;
+        INSERT INTO areas(radius, area) VALUES (r, a);
+    END IF;
+END;
+//
+
+DELIMITER ;
+
+-- Testing the procedure
+CALL cal_area(6);
+CALL cal_area(4);
+CALL cal_area(6.54);
+
+-- Display results
+SELECT * FROM areas;

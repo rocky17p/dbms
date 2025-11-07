@@ -1,0 +1,156 @@
+Nice — let’s complete Assignment 3 using the schema you gave. I’ll provide working SQL for each numbered requirement, plus helpful notes (when a statement is non-updatable, or alternative ways to do it). You can copy/paste these into MySQL (remember USE assignment2B; or your DB first).
+
+Schema reminder
+-- Student(s_id, Drive_id, T_id, s_name, CGPA, s_branch, s_dob)
+-- PlacementDrive(Drive_id, Pcompany_name, package, location)
+-- Training(T_id, Tcompany_name, T_Fee, T_date)    -- here T_date is a DATE
+
+1) Find the Student details and Placement details using NATURAL JOIN
+
+Natural join will join on column names common to both tables. Student and PlacementDrive share Drive_id, so:
+
+SELECT *
+FROM Student NATURAL JOIN PlacementDrive;
+
+
+Equivalent explicit join (clearer):
+
+SELECT s.*, p.Pcompany_name, p.package, p.location
+FROM Student s
+JOIN PlacementDrive p USING (Drive_id);
+
+2) Find all the student details with company_name who have conducted in same drive
+
+(Interpretation: show students along with the PlacementDrive company that corresponds to the student’s Drive_id.)
+
+SELECT s.*, p.Pcompany_name
+FROM Student s
+INNER JOIN PlacementDrive p
+  ON s.Drive_id = p.Drive_id;
+
+
+Alternative using subquery (one of the required subquery examples):
+
+SELECT s.*,
+       (SELECT Pcompany_name FROM PlacementDrive p WHERE p.Drive_id = s.Drive_id) AS Pcompany_name
+FROM Student s;
+
+3) List all the Student name and Student branch of Students having package 5 LPA
+
+(5 LPA = 500000 assumed)
+
+SELECT s.s_name, s.s_branch
+FROM Student s
+JOIN PlacementDrive p ON s.Drive_id = p.Drive_id
+WHERE p.package = 500000;
+
+
+If package stored as 5 (i.e., in LPA units), adjust WHERE p.package = 5;.
+
+4) List all the student names, company_name having T_fee more than 20000
+
+We need to join Student → Training → company:
+
+SELECT s.s_name, t.Tcompany_name, t.T_Fee
+FROM Student s
+JOIN Training t ON s.T_id = t.T_id
+WHERE t.T_Fee > 20000;
+
+5) Display all training details attended by “shantanu” in year 2011
+
+Assumes s_name = 'shantanu' and T_date contains the training date. Use YEAR() to filter 2011:
+
+SELECT t.*
+FROM Training t
+JOIN Student s ON s.T_id = t.T_id
+WHERE LOWER(s.s_name) = 'shantanu'
+  AND YEAR(t.T_date) = 2011;
+
+
+If T_year column existed instead, use t.T_year = 2011.
+
+6) List the total number of companies who conduct training before 2015
+
+Interpretation A: count distinct companies in Training with T_date < '2015-01-01':
+
+SELECT COUNT(DISTINCT Tcompany_name) AS num_companies
+FROM Training
+WHERE T_date < '2015-01-01';
+
+
+Interpretation B (if using PlacementDrive date/field): adjust accordingly.
+
+7) List the students name with company ‘Microsoft’ and location ’Thane’
+
+Assuming Microsoft is in PlacementDrive.Pcompany_name and location in the same table:
+
+SELECT s.s_name
+FROM Student s
+JOIN PlacementDrive p ON s.Drive_id = p.Drive_id
+WHERE p.Pcompany_name = 'Microsoft'
+  AND p.location = 'Thane';
+
+
+If company is in Training (i.e., training company), join Training instead.
+
+8) Find the names of all Students who have joined ‘Microsoft’ training in 2015
+
+Here we interpret “Microsoft training” as Training.Tcompany_name = 'Microsoft' and year = 2015:
+
+SELECT DISTINCT s.s_name
+FROM Student s
+JOIN Training t ON s.T_id = t.T_id
+WHERE t.Tcompany_name = 'Microsoft'
+  AND YEAR(t.T_date) = 2015;
+
+
+If the training company is stored elsewhere, adapt join to that table.
+
+9) Create a view showing the Student and Training details
+
+Simple (updatable) view: if you want an updatable view, keep it on a single base table. But for showing combined details, create a join view (this view will not be updatable in MySQL because it’s a join):
+
+CREATE OR REPLACE VIEW Student_Training_View AS
+SELECT s.s_id, s.s_name, s.s_branch, s.CGPA, s.s_dob,
+       t.T_id, t.Tcompany_name, t.T_Fee, t.T_date
+FROM Student s
+LEFT JOIN Training t ON s.T_id = t.T_id;
+
+
+Use:
+
+SELECT * FROM Student_Training_View;
+
+10) Perform Manipulation on simple view — Insert, Update, Delete, Drop view
+
+Important note: Views that select from multiple tables or contain joins/aggregates are usually NOT updatable. MySQL allows insert/update/delete on a view only when that view maps unambiguously to a single underlying table and satisfies certain restrictions.
+
+So: create a simple view on Student only (this one will be updatable):
+
+-- simple updatable view on Student (no joins)
+CREATE OR REPLACE VIEW Simple_Student_View AS
+SELECT s_id, s_name, s_branch, CGPA, T_id, Drive_id, s_dob
+FROM Student;
+
+INSERT via the simple view
+INSERT INTO Simple_Student_View (s_name, s_branch, CGPA, T_id, Drive_id, s_dob)
+VALUES ('Shantanu', 'Computer', 8.2, 3, 2, '1992-11-12');
+
+
+This inserts into the underlying Student table (works if s_id is AUTO_INCREMENT and no NOT NULL violations).
+
+UPDATE via the simple view
+UPDATE Simple_Student_View
+SET CGPA = 8.5
+WHERE s_name = 'Shantanu';
+
+
+This updates the underlying Student row(s).
+
+DELETE via the simple view
+DELETE FROM Simple_Student_View
+WHERE s_name = 'Shantanu';
+
+Drop the view
+DROP VIEW IF EXISTS Simple_Student_View;
+DROP VIEW IF EXISTS Student_Training_View;

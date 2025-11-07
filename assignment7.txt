@@ -1,0 +1,103 @@
+mysql> use assignment7;
+Database changed
+mysql> create table Library(
+    -> book_id int primary key,
+    -> book_name varchar(100),
+    -> author_name varchar(100),
+    -> price decimal(10,2));
+Query OK, 0 rows affected (0.04 sec)
+
+mysql> insert into Library(book_id,book_name,author_name,price)values
+    -> (1,"a","b",100.99),
+    -> (2,"c","d",55.66);
+Query OK, 2 rows affected (0.01 sec)
+Records: 2  Duplicates: 0  Warnings: 0
+
+mysql> select * from Library;
++---------+-----------+-------------+--------+
+| book_id | book_name | author_name | price  |
++---------+-----------+-------------+--------+
+|       1 | a         | b           | 100.99 |
+|       2 | c         | d           |  55.66 |
++---------+-----------+-------------+--------+
+2 rows in set (0.00 sec)
+
+mysql> create table audit(
+    -> audit_id int auto_increment primary key,
+    -> book_id int,
+    -> book_name varchar(100),
+    -> author_name varchar(100),
+    -> price decimal(10,2),
+    -> action_type varchar(50),
+    -> action_time timestamp default current_timestamp);
+Query OK, 0 rows affected (0.02 sec)
+
+mysql> delimiter ;
+mysql> delimiter //
+mysql> create trigger before_library_update
+    -> before update on library
+    -> for each row
+    -> begin
+    -> insert into audit(book_id,book_name,author_name,price,action_type) values(old.book_id,old.book_name,old.author_name,old.price,'UPDATED');
+    -> end;
+    -> //
+Query OK, 0 rows affected (0.02 sec)
+
+mysql> delimiter ;
+mysql> update library l set l.book_name="f" where l.book_id=1;
+Query OK, 1 row affected (0.03 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+mysql> select * from audit;
++----------+---------+-----------+-------------+--------+-------------+---------------------+
+| audit_id | book_id | book_name | author_name | price  | action_type | action_time         |
++----------+---------+-----------+-------------+--------+-------------+---------------------+
+|        1 |       1 | a         | b           | 100.99 | UPDATED     | 2025-11-04 20:39:48 |
++----------+---------+-----------+-------------+--------+-------------+---------------------+
+1 row in set (0.00 sec)
+
+mysql> select * from library;
++---------+-----------+-------------+--------+
+| book_id | book_name | author_name | price  |
++---------+-----------+-------------+--------+
+|       1 | f         | b           | 100.99 |
+|       2 | c         | d           |  55.66 |
++---------+-----------+-------------+--------+
+2 rows in set (0.00 sec)
+
+mysql> delimiter //
+mysql> create trigger before_library_delete
+    -> before delete on library
+    -> for each row
+    -> begin
+    -> insert into audit(book_id,book_name,author_name,price,action_type) values(old.book_id,old.book_name,old.author_name,old.price,'DELETED');
+    -> end;
+    -> //
+Query OK, 0 rows affected (0.01 sec)
+
+mysql> delete library l where l.book_id=2;
+    -> ^C
+mysql> delimiter ;
+mysql> delete library l where l.book_id=2;
+ERROR 1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'l where l.book_id=2' at line 1
+mysql> delete from library l where l.book_id=2;
+Query OK, 1 row affected (0.01 sec)
+
+mysql> select * from audit;
++----------+---------+-----------+-------------+--------+-------------+---------------------+
+| audit_id | book_id | book_name | author_name | price  | action_type | action_time         |
++----------+---------+-----------+-------------+--------+-------------+---------------------+
+|        1 |       1 | a         | b           | 100.99 | UPDATED     | 2025-11-04 20:39:48 |
+|        2 |       2 | c         | d           |  55.66 | DELETED     | 2025-11-04 20:55:07 |
++----------+---------+-----------+-------------+--------+-------------+---------------------+
+2 rows in set (0.00 sec)
+
+mysql> select * from library;
++---------+-----------+-------------+--------+
+| book_id | book_name | author_name | price  |
++---------+-----------+-------------+--------+
+|       1 | f         | b           | 100.99 |
++---------+-----------+-------------+--------+
+1 row in set (0.00 sec)
+
+mysql>

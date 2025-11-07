@@ -1,0 +1,130 @@
+🧩 Assignment: MongoDB Aggregation and Indexing
+🎯 Aim
+
+To design and develop MongoDB queries using aggregation and indexing, and to analyze performance using execution statistics.
+
+🗄️ Step 1 — Create Database and Collection
+use college;
+
+db.students.insertMany([
+  { _id: 1, name: "Ravi", branch: "CSE", marks: 85, city: "Pune" },
+  { _id: 2, name: "Priya", branch: "IT",  marks: 90, city: "Mumbai" },
+  { _id: 3, name: "Amit", branch: "CSE", marks: 75, city: "Delhi" },
+  { _id: 4, name: "Neha", branch: "ECE", marks: 95, city: "Pune" },
+  { _id: 5, name: "Ritu", branch: "IT",  marks: 60, city: "Delhi" }
+]);
+
+🧮 Types of Aggregation in MongoDB
+🔹 1️⃣ Single Aggregation (Deprecated .count())
+
+Earlier, .count() was used but now deprecated.
+Use .countDocuments() instead.
+
+// Count how many students are from CSE branch
+db.students.countDocuments({ branch: "CSE" });
+
+
+✅ Output → 2
+📘 This is the simplest type of aggregation.
+
+🔹 2️⃣ Aggregation Pipeline
+
+Aggregation pipelines allow multiple stages such as $match, $group, $sort, $project.
+
+(a) Average Marks per Branch
+db.students.aggregate([
+  { $group: { _id: "$branch", avgMarks: { $avg: "$marks" } } }
+]);
+
+(b) Count & Max Marks per Branch
+db.students.aggregate([
+  { $group: { _id: "$branch",
+              totalStudents: { $sum: 1 },
+              maxMarks: { $max: "$marks" } } },
+  { $sort: { maxMarks: -1 } }
+]);
+
+(c) Filter and Project Specific Fields
+db.students.aggregate([
+  { $match: { marks: { $gt: 80 } } },
+  { $project: { _id: 0, name: 1, branch: 1, marks: 1 } }
+]);
+
+(d) Combined Example — Filter → Group → Sort
+db.students.aggregate([
+  { $match: { marks: { $gte: 70 } } },
+  { $group: { _id: "$branch",
+              avgMarks: { $avg: "$marks" },
+              total: { $sum: 1 } } },
+  { $sort: { avgMarks: -1 } }
+]);
+
+
+✅ Output Example
+
+Branch	avgMarks	total
+ECE	95	1
+IT	75	2
+CSE	80	2
+⚙️ Indexing in MongoDB
+
+Indexes speed up queries by avoiding full collection scans.
+
+🔹 1️⃣ Simple Index
+db.students.createIndex({ marks: 1 });
+
+
+✅ Creates an ascending index on marks.
+
+🔹 2️⃣ Compound Index
+db.students.createIndex({ branch: 1, marks: -1 });
+
+
+✅ Combines two fields — first branch, then descending marks.
+
+🔹 3️⃣ Unique Index
+db.students.createIndex({ name: 1 }, { unique: true });
+
+
+✅ Prevents duplicate names.
+
+🔹 View All Indexes
+db.students.getIndexes();
+
+⚡ Execution Statistics
+
+To compare query speed before and after indexing:
+
+▶ Without Index
+db.students.find({ marks: { $gt: 80 } }).explain("executionStats");
+
+
+Shows "stage": "COLLSCAN" (collection scan)
+
+More documents examined → slower
+
+▶ With Index
+db.students.createIndex({ marks: 1 });
+db.students.find({ marks: { $gt: 80 } }).explain("executionStats");
+
+
+Shows "stage": "IXSCAN" (index scan)
+
+Fewer documents examined → faster
+
+✅ This demonstrates that indexes improve query performance.
+
+🧾 Sample Output
+Branch	avgMarks	totalStudents	maxMarks
+CSE	80	2	85
+IT	75	2	90
+ECE	95	1	95
+🧠 Conclusion
+
+Single Aggregation handles quick count and summary operations.
+
+Aggregation Pipeline performs advanced multi-stage data analysis.
+
+Indexes (simple, compound, unique) dramatically reduce query time.
+
+Execution Statistics prove the speed improvement with indexes.

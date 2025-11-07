@@ -1,0 +1,103 @@
+create table Dept(
+dept_id int primary key,
+dept_name varchar(50),
+dept_location varchar(50)
+);
+
+create table Employee(
+emp_id int primary key,
+dept_id int ,
+emp_fname varchar(50),
+emp_lname varchar(50),
+emp_position varchar(50),
+emp_salary decimal(10,2),
+emp_joindate year,
+foreign key (dept_id) references Dept(dept_id) on delete cascade);
+
+create table Project(
+proj_id int primary key,
+dept_id int,
+proj_name varchar(50),
+proj_location varchar(50),
+proj_cost decimal(10,2),
+proj_year year,
+foreign key(dept_id) references Dept(dept_id) on delete cascade);
+
+-- ==============================
+-- INSERT DATA INTO DEPT
+-- ==============================
+INSERT INTO Dept (dept_id, dept_name, dept_location) VALUES
+(1, 'Computer', 'Pune'),
+(2, 'IT', 'Mumbai'),
+(3, 'HR', 'Delhi'),
+(4, 'Finance', 'Hyderabad'),
+(5, 'Sales', 'Pune');
+
+-- ==============================
+-- INSERT DATA INTO EMPLOYEE
+-- ==============================
+INSERT INTO Employee (emp_id, dept_id, emp_fname, emp_lname, emp_position, emp_salary, emp_joindate) VALUES
+(101, 1, 'Priya', 'Patil', 'Manager', 60000.00, 1980),
+(102, 2, 'Harsh', 'Sharma', 'Analyst', 45000.00, 1990),
+(103, 1, 'Pooja', 'Kale', 'Developer', 40000.00, 2010),
+(104, 3, 'Rohan', 'Joshi', 'HR', 35000.00, 1995),
+(105, 2, 'Hitesh', 'Rao', 'Tester', 30000.00, 2015),
+(106, 4, 'Neha', 'Pawar', 'Accountant', 32000.00, 2005),
+(107, 1, 'Prachi', 'Deshmukh', 'Developer', 41000.00, 2008),
+(108, 2, 'Hemant', 'More', 'Analyst', 47000.00, 2012),
+(109, 3, 'Ravi', 'Mehta', 'Clerk', 25000.00, 2001),
+(110, 4, 'Payal', 'Singh', 'Auditor', 38000.00, 1999);
+
+-- ==============================
+-- INSERT DATA INTO PROJECT
+-- ==============================
+INSERT INTO Project (proj_id, dept_id, proj_name, proj_location, proj_cost, proj_year) VALUES
+(201, 1, 'AI System', 'Pune', 120000.00, 2004),
+(202, 1, 'ML App', 'Pune', 450000.00, 2007),
+(203, 2, 'ERP Tool', 'Mumbai', 80000.00, 2005),
+(204, 3, 'Recruit Portal', 'Delhi', 250000.00, 2015),
+(205, 4, 'Finance Tracker', 'Hyderabad', 600000.00, 2020),
+(206, 2, 'Network Upgrade', 'Pune', 150000.00, 2009),
+(207, 5, 'CRM System', 'Pune', 350000.00, 2015),
+(208, 3, 'Employee Portal', 'Delhi', 50000.00, 2010),
+(209, 4, 'Audit Management', 'Hyderabad', 300000.00, 2018),
+(210, 1, 'Cyber Security', 'Pune', 220000.00, 2005);
+
+select e.*,d.* from Employee e join Dept d on e.dept_id=d.dept_id;
+
+select e.emp_fname,e.emp_position,d.dept_location,e.emp_joindate from Employee e join Dept d on e.dept_id=d.dept_id where e.dept_id in (select dept_id from Employee group by dept_id having count(*)>1);
+
+SELECT e.emp_id, e.emp_fname,p.proj_id, p.proj_cost
+FROM employee e
+JOIN project p ON e.dept_id = p.dept_id
+WHERE p.proj_location !='Hyderabad';
+
+select d.dept_name,e.emp_fname,e.emp_position from Project p join dept d on d.dept_id=p.dept_id join Employee e on p.dept_id=e.dept_id where p.proj_year=2020;
+SELECT DISTINCT e.emp_position, d.dept_name
+FROM project p
+JOIN dept d ON p.dept_id = d.dept_id
+JOIN employee e ON e.dept_id = d.dept_id
+WHERE p.proj_cost > 30000;
+
+SELECT proj_name
+FROM project
+WHERE proj_year = 20015;
+
+select d.dept_name from Dept d join Employee e on d.dept_id=e.dept_id group by d.dept_id having count(e.emp_id)>=3;
+
+SELECT COUNT(DISTINCT e.emp_id) AS total_employees
+FROM Employee e
+JOIN Project p ON e.dept_id = p.dept_id
+WHERE p.proj_year < 2009;
+
+create view emp_dept_details as select e.emp_id,e.emp_fname,d.dept_name from Employee e join Dept d on e.dept_id=d.dept_id;
+
+create view emp_details as select e.emp_id,e.emp_fname,e.dept_id from Employee e ;
+select * from emp_details;
+
+insert into emp_details(emp_id,emp_fname,dept_id) values(420,"Pushkar",1);
+
+update emp_details set emp_fname="devendra" where emp_id=420; 
+
+drop view emp_details;
+

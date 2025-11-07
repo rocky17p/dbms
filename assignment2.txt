@@ -1,0 +1,178 @@
+-- ======================================================
+-- Assignment: Indexes, Auto Increment, and Synonyms
+-- ======================================================
+
+-- ======================================================
+-- 1. CREATE DATABASE (if not already created)
+-- ======================================================
+CREATE DATABASE IF NOT EXISTS assignment6;
+USE assignment6;
+
+-- ======================================================
+-- 2. CREATE TABLES WITH AUTO INCREMENT
+-- ======================================================
+CREATE TABLE Dept (
+    dept_id INT PRIMARY KEY AUTO_INCREMENT,
+    dept_name VARCHAR(50),
+    dept_location VARCHAR(50)
+);
+
+CREATE TABLE Employee (
+    emp_id INT PRIMARY KEY AUTO_INCREMENT,
+    dept_id INT,
+    emp_fname VARCHAR(50),
+    emp_lname VARCHAR(50),
+    emp_position VARCHAR(50),
+    emp_salary DECIMAL(10,2),
+    emp_joindate YEAR,
+    FOREIGN KEY (dept_id) REFERENCES Dept(dept_id) ON DELETE CASCADE
+);
+
+CREATE TABLE Project (
+    proj_id INT PRIMARY KEY AUTO_INCREMENT,
+    dept_id INT,
+    proj_name VARCHAR(50),
+    proj_location VARCHAR(50),
+    proj_cost DECIMAL(10,2),
+    proj_year YEAR,
+    FOREIGN KEY (dept_id) REFERENCES Dept(dept_id) ON DELETE CASCADE
+);
+
+-- ======================================================
+-- 3. INSERT DATA INTO DEPT
+-- ======================================================
+INSERT INTO Dept (dept_name, dept_location) VALUES
+('Computer', 'Pune'),
+('IT', 'Mumbai'),
+('HR', 'Delhi'),
+('Finance', 'Hyderabad'),
+('Sales', 'Pune');
+
+-- ======================================================
+-- 4. INSERT DATA INTO EMPLOYEE
+-- ======================================================
+INSERT INTO Employee (dept_id, emp_fname, emp_lname, emp_position, emp_salary, emp_joindate) VALUES
+(1, 'Priya', 'Patil', 'Manager', 60000.00, 1980),
+(2, 'Harsh', 'Sharma', 'Analyst', 45000.00, 1990),
+(1, 'Pooja', 'Kale', 'Developer', 40000.00, 2010),
+(3, 'Rohan', 'Joshi', 'HR', 35000.00, 1995),
+(2, 'Hitesh', 'Rao', 'Tester', 30000.00, 2015),
+(4, 'Neha', 'Pawar', 'Accountant', 32000.00, 2005),
+(1, 'Prachi', 'Deshmukh', 'Developer', 41000.00, 2008),
+(2, 'Hemant', 'More', 'Analyst', 47000.00, 2012),
+(3, 'Ravi', 'Mehta', 'Clerk', 25000.00, 2001),
+(4, 'Payal', 'Singh', 'Auditor', 38000.00, 1999);
+
+-- ======================================================
+-- 5. INSERT DATA INTO PROJECT
+-- ======================================================
+INSERT INTO Project (dept_id, proj_name, proj_location, proj_cost, proj_year) VALUES
+(1, 'AI System', 'Pune', 120000.00, 2004),
+(1, 'ML App', 'Pune', 450000.00, 2007),
+(2, 'ERP Tool', 'Mumbai', 80000.00, 2005),
+(3, 'Recruit Portal', 'Delhi', 250000.00, 2015),
+(4, 'Finance Tracker', 'Hyderabad', 600000.00, 2020),
+(2, 'Network Upgrade', 'Pune', 150000.00, 2009),
+(5, 'CRM System', 'Pune', 350000.00, 2015),
+(3, 'Employee Portal', 'Delhi', 50000.00, 2010),
+(4, 'Audit Management', 'Hyderabad', 300000.00, 2018),
+(1, 'Cyber Security', 'Pune', 220000.00, 2005);
+
+-- ======================================================
+-- 6. INDEX CREATION
+-- ======================================================
+
+-- Simple Index on Employee first name
+CREATE INDEX idx_emp_fname ON Employee(emp_fname);
+
+-- Compound Index on Employee full name
+CREATE INDEX idx_emp_fullname ON Employee(emp_fname, emp_lname);
+
+-- Unique Index on Department name
+CREATE UNIQUE INDEX idx_unique_deptname ON Dept(dept_name);
+
+-- Descending Index on Project cost
+CREATE INDEX idx_proj_cost_desc ON Project(proj_cost DESC);
+
+-- ======================================================
+-- 7. EXECUTION STATS (to show index performance difference)
+-- ======================================================
+
+-- Before creating index:
+-- EXPLAIN SELECT * FROM Employee WHERE emp_fname='Pooja';
+
+-- After creating index:
+EXPLAIN SELECT * FROM Employee WHERE emp_fname='Pooja';
+
+-- (Compare "rows" value — fewer rows scanned = faster query)
+
+-- ======================================================
+-- 8. PRACTICAL QUERIES
+-- ======================================================
+
+-- 8.1 Employees of Dept 1 or 2 whose names start with P or H
+SELECT *
+FROM Employee e
+WHERE e.dept_id IN (1,2)
+  AND (e.emp_fname LIKE 'p%' OR e.emp_fname LIKE 'h%');
+
+-- 8.2 Distinct Employee positions
+SELECT DISTINCT(emp_position) FROM Employee;
+
+-- 8.3 Count of unique positions
+SELECT COUNT(DISTINCT(emp_position)) FROM Employee;
+
+-- 8.4 Increase salary by 10% for employees joined before 1985
+SET SQL_SAFE_UPDATES = 0;
+UPDATE Employee e
+SET e.emp_salary = emp_salary * 1.10
+WHERE e.emp_joindate < 1985;
+
+-- 8.5 Delete departments in Mumbai (will cascade delete employees/projects)
+DELETE FROM Dept d WHERE d.dept_location = 'Mumbai';
+
+-- 8.6 All projects in Pune
+SELECT p.proj_name FROM Project p WHERE p.proj_location = 'Pune';
+
+-- 8.7 Projects with cost between 100000 and 500000
+SELECT p.proj_name FROM Project p WHERE p.proj_cost BETWEEN 100000 AND 500000;
+
+-- 8.8 Average project cost
+SELECT AVG(proj_cost) AS Average_Project_Cost FROM Project;
+
+-- 8.9 Highest cost project
+SELECT proj_name, proj_cost 
+FROM Project 
+WHERE proj_cost = (SELECT MAX(proj_cost) FROM Project);
+
+-- 8.10 Employee list ordered by last name descending
+SELECT e.emp_id, CONCAT(e.emp_fname, ' ', e.emp_lname) AS name 
+FROM Employee e 
+ORDER BY e.emp_lname DESC;
+
+-- 8.11 Projects started in 2004, 2005, or 2007
+SELECT proj_name, proj_location, proj_cost 
+FROM Project p 
+WHERE p.proj_year IN (2004, 2005, 2007);
+
+-- ======================================================
+-- 9. ORACLE-SPECIFIC: SYNONYM (for reference)
+-- ======================================================
+-- (Note: MySQL does not support SYNONYM)
+-- Use this in Oracle only.
+
+-- Create synonym for Employee and Project
+-- CREATE SYNONYM Emp FOR Employee;
+-- CREATE SYNONYM Proj FOR Project;
+
+-- Use synonyms in place of table names
+-- SELECT * FROM Emp WHERE emp_id = 2;
+-- SELECT proj_name FROM Proj;
+
+-- Drop synonyms
+-- DROP SYNONYM Emp;
+-- DROP SYNONYM Proj;
+
+-- ======================================================
+-- END OF ASSIGNMENT
+-- ======================================================

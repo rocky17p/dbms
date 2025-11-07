@@ -1,0 +1,88 @@
+-- DBMSL Assignment 4(B)
+-- Title: PL/SQL Code Block using SIGNAL SQLSTATE for Book Return
+-- Roll No: 31333
+
+DROP PROCEDURE IF EXISTS return_book;
+DROP TABLE IF EXISTS Fine;
+DROP TABLE IF EXISTS Borrower;
+
+CREATE TABLE Borrower (
+    Roll_no INT,
+    Name_of_Book VARCHAR(100),
+    Date_of_Issue DATE,
+    Status CHAR(1)
+);
+
+CREATE TABLE Fine (
+    Roll_no INT,
+    Date DATE,
+    Amt DECIMAL(10,2)
+);
+
+INSERT INTO Borrower VALUES
+(101, 'DBMS Concepts', '2024-09-10', 'I'),
+(102, 'PLSQL Guide', CURDATE(), 'I'),
+(103, 'AI Basics', '2024-10-01', 'R');
+
+DELIMITER //
+
+CREATE PROCEDURE return_book(
+    IN p_roll INT,
+    IN p_book VARCHAR(100)
+)
+BEGIN
+    DECLARE v_issue_date DATE;
+    DECLARE v_days INT;
+    DECLARE v_fine DECIMAL(10,2) DEFAULT 0;
+    DECLARE v_status CHAR(1);
+    DECLARE v_count INT;
+
+    -- Step 1: Check if record exists
+    SELECT COUNT(*) INTO v_count
+    FROM Borrower
+    WHERE Roll_no = p_roll AND Name_of_Book = p_book;
+
+    IF v_count = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'No such record found!';
+    ELSE
+        -- Step 2: Get details
+        SELECT Date_of_Issue, Status
+        INTO v_issue_date, v_status
+        FROM Borrower
+        WHERE Roll_no = p_roll AND Name_of_Book = p_book;
+
+        -- Step 3: Already returned
+        IF v_status = 'R' THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Book already returned!';
+        ELSE
+            -- Step 4: Fine calculation
+            SET v_days = DATEDIFF(CURDATE(), v_issue_date);
+
+            IF v_days <= 14 THEN
+                SET v_fine = 0;
+            ELSEIF v_days BETWEEN 15 AND 30 THEN
+                SET v_fine = (v_days - 14) * 5;
+            ELSE
+                SET v_fine = (v_days - 14) * 50;
+            END IF;
+
+            -- Step 5: Update and insert fine
+            UPDATE Borrower
+            SET Status = 'R'
+            WHERE Roll_no = p_roll AND Name_of_Book = p_book;
+
+            IF v_fine > 0 THEN
+                INSERT INTO Fine(Roll_no, Date, Amt)
+                VALUES(p_roll, CURDATE(), v_fine);
+                SELECT CONCAT('Fine of Rs. ', v_fine, ' added.') AS message;
+            ELSE
+                SELECT 'Book returned on time. No fine.' AS message;
+            END IF;
+        END IF;
+    END IF;
+END;
+//
+
+DELIMITER ;

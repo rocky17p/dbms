@@ -1,0 +1,194 @@
+🏗️ 2. Create Tables with Referential Integrity Constraints
+👉 PlacementDrive Table
+CREATE TABLE PlacementDrive (
+    Drive_id INT PRIMARY KEY AUTO_INCREMENT,
+    Pcompany_name VARCHAR(50),
+    Package INT,
+    Location VARCHAR(50)
+);
+
+👉 Training Table
+CREATE TABLE Training (
+    T_id INT PRIMARY KEY AUTO_INCREMENT,
+    Tcompany_name VARCHAR(50),
+    T_Fee DECIMAL(10,2),
+    T_year INT
+);
+
+👉 Student Table
+CREATE TABLE Student (
+    s_id INT PRIMARY KEY AUTO_INCREMENT,
+    Drive_id INT,
+    T_id INT,
+    s_name VARCHAR(50),
+    CGPA DECIMAL(3,1),
+    s_branch VARCHAR(20),
+    s_dob DATE,
+    FOREIGN KEY (Drive_id) REFERENCES PlacementDrive(Drive_id) ON DELETE CASCADE,
+    FOREIGN KEY (T_id) REFERENCES Training(T_id) ON DELETE CASCADE
+);
+
+🧮 3. Insert Sample Data
+PlacementDrive
+INSERT INTO PlacementDrive (Pcompany_name, Package, Location) VALUES
+('TCS', 30000, 'Pune'),
+('Infosys', 40000, 'Mumbai'),
+('Wipro', 35000, 'Pune'),
+('TechMahindra', 45000, 'Chennai'),
+('Accenture', 50000, 'Mumbai');
+
+Training
+INSERT INTO Training (Tcompany_name, T_Fee, T_year) VALUES
+('NareshIT', 15000, 2018),
+('JSpiders', 18000, 2019),
+('QSpiders', 20000, 2020),
+('Simplilearn', 22000, 2021),
+('Udemy', 25000, 2019);
+
+Student
+INSERT INTO Student (Drive_id, T_id, s_name, CGPA, s_branch, s_dob) VALUES
+(1, 1, 'Amit', 8.5, 'Computer', '2001-05-12'),
+(2, 2, 'Deepa', 7.8, 'IT', '2000-10-20'),
+(3, 3, 'Riya', 9.2, 'ENTC', '2001-02-14'),
+(4, 4, 'Kiran', 6.8, 'Mechanical', '2000-07-10'),
+(5, 5, 'Ravi', 8.9, 'Computer', '2001-03-11'),
+(1, 2, 'Dinesh', 7.5, 'IT', '2000-09-09'),
+(3, 3, 'Aarav', 9.0, 'Computer', '2001-01-01'),
+(4, 4, 'Neha', 7.2, 'Civil', '2000-11-02'),
+(5, 5, 'Divya', 8.0, 'IT', '2001-06-06'),
+(2, 1, 'Ankit', 6.5, 'ENTC', '2001-07-07');
+
+🧩 4. Queries (Assignment 2B Tasks)
+🔹 1️⃣ Inserted records — ✅ (already done above)
+🔹 2️⃣ Display all students with branch 'Computer' or 'IT' and name starting with 'a' or 'd'
+SELECT * 
+FROM Student
+WHERE (s_branch IN ('Computer', 'IT'))
+  AND (s_name LIKE 'a%' OR s_name LIKE 'd%');
+
+🔹 3️⃣ List the number of different companies (use DISTINCT)
+SELECT COUNT(DISTINCT Pcompany_name) AS No_of_Companies
+FROM PlacementDrive;
+
+🔹 4️⃣ Give 15% increase in fee of the training whose joining year is 2019
+UPDATE Training
+SET T_Fee = T_Fee * 1.15
+WHERE T_year = 2019;
+
+🔹 5️⃣ Delete Student details having CGPA < 7
+DELETE FROM Student
+WHERE CGPA < 7;
+
+🔹 6️⃣ Find the names of companies belonging to Pune or Mumbai
+SELECT Pcompany_name
+FROM PlacementDrive
+WHERE Location IN ('Pune', 'Mumbai');
+
+🔹 7️⃣ Find student names who joined training in 1-1-2019 and also in 1-1-2021
+
+(Here assuming year refers to Training year)
+
+SELECT s_name
+FROM Student s
+JOIN Training t ON s.T_id = t.T_id
+WHERE t.T_year IN (2019, 2021);
+
+
+If you actually had a join_date, you'd use it instead of T_year.
+
+🔹 8️⃣ Student with maximum CGPA and students having CGPA between 7 to 9
+-- Maximum CGPA student
+SELECT s_name, CGPA 
+FROM Student 
+WHERE CGPA = (SELECT MAX(CGPA) FROM Student);
+
+-- Between 7 to 9
+SELECT s_name, CGPA 
+FROM Student 
+WHERE CGPA BETWEEN 7 AND 9;
+
+🔹 9️⃣ Display all Student names with T_id in decreasing order of Fees
+SELECT s.s_name, t.T_id, t.T_Fee
+FROM Student s
+JOIN Training t ON s.T_id = t.T_id
+ORDER BY t.T_Fee DESC;
+
+🔹 🔟 Display PCompany name, S_name, location and Package = 30K, 40K, 50K
+SELECT 
+  p.Pcompany_name,
+  s.s_name,
+  p.location,
+  p.package
+FROM Student s
+JOIN PlacementDrive p ON s.Drive_id = p.Drive_id
+WHERE p.package IN (30000, 40000, 50000);
+
+🧱 5. Create Simple View
+
+Example view for Computer students:
+
+CREATE VIEW Comp_Students AS
+SELECT s_name, s_branch, CGPA
+FROM Student
+WHERE s_branch = 'Computer';
+
+
+To check:
+
+SELECT * FROM Comp_Students;
+
+⚙️ 6. Create Indexes
+Simple Index
+CREATE INDEX idx_branch ON Student(s_branch);
+
+Unique Index
+CREATE UNIQUE INDEX idx_unique_drive ON PlacementDrive(Pcompany_name);
+
+Composite Index
+CREATE INDEX idx_composite ON Student(s_branch, CGPA);
+
+Text (Fulltext) Index (works on text-based columns)
+CREATE FULLTEXT INDEX idx_text_company ON PlacementDrive(Pcompany_name);
+
+
+To see indexes:
+
+SHOW INDEX FROM Student;
+SHOW INDEX FROM PlacementDrive;
+
+🔢 7. Sequence (MySQL Equivalent of Oracle SEQUENCE)
+
+MySQL does not have CREATE SEQUENCE (before v8.0.17).
+We use AUTO_INCREMENT instead.
+
+Example (already done):
+s_id INT PRIMARY KEY AUTO_INCREMENT
+
+
+In Oracle, it would look like:
+
+CREATE SEQUENCE stu_seq START WITH 1 INCREMENT BY 1;
+
+
+and use as:
+
+INSERT INTO Student VALUES (stu_seq.NEXTVAL, ...);
+
+🧩 8. Synonym (Not supported in MySQL)
+
+In Oracle, synonym is used to create an alias for a table or view:
+
+CREATE SYNONYM Stud FOR Student;
+
+
+Then you can use:
+
+SELECT * FROM Stud;
+
+
+In MySQL, synonyms are not supported,
+but you can mimic it by using an alias in queries or a view.
+
+Example:
+
+SELECT * FROM Student AS Stud;

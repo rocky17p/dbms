@@ -1,0 +1,58 @@
+package assn13;
+
+import java.util.*;
+import com.mongodb.client.*;
+import com.mongodb.MongoClient;
+import org.bson.Document;
+
+public class jdbcconnectivity {
+
+    public static void main(String[] args) {
+        MongoClient client = new MongoClient("127.0.0.1", 27017);
+        MongoDatabase db = client.getDatabase("assn");
+        MongoCollection<Document> col = db.getCollection("sampleCollection");
+        Scanner sc = new Scanner(System.in);
+
+        while (true) {
+            System.out.println("1.Create  2.Read  3.Update  4.Delete  5.Exit");
+            System.out.print("Enter choice: ");
+            int ch = sc.nextInt();
+
+            if (ch == 1) create(col, sc);
+            else if (ch == 2) read(col);
+            else if (ch == 3) update(col, sc);
+            else if (ch == 4) delete(col, sc);
+            else if (ch == 5) break;
+            else System.out.println("Invalid choice!");
+        }
+        sc.close();
+        client.close();
+    }
+
+    static void create(MongoCollection<Document> col, Scanner sc) {
+        System.out.print("Enter key: "); String k = sc.next();
+        System.out.print("Enter value: "); String v = sc.next();
+        col.insertOne(new Document(k, v));
+        System.out.println("Inserted.\n");
+    }
+
+    static void read(MongoCollection<Document> col) {
+        for (Document d : col.find()) System.out.println(d.toJson());
+        System.out.println();
+    }
+
+    static void update(MongoCollection<Document> col, Scanner sc) {
+        System.out.print("Enter key to match: "); String k = sc.next();
+        System.out.print("Enter old value: "); String ov = sc.next();
+        System.out.print("Enter new value: "); String nv = sc.next();
+        col.updateOne(new Document(k, ov), new Document("$set", new Document(k, nv)));
+        System.out.println("Updated.\n");
+    }
+
+    static void delete(MongoCollection<Document> col, Scanner sc) {
+        System.out.print("Enter key: "); String k = sc.next();
+        System.out.print("Enter value: "); String v = sc.next();
+        col.deleteOne(new Document(k, v));
+        System.out.println("Deleted.\n");
+    }
+}
