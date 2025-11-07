@@ -1,112 +1,77 @@
-mysql> use assignment5;
-Database changed
-mysql> CREATE TABLE student (
-    ->     rollno INT PRIMARY KEY,
-    ->     name VARCHAR(50),
-    ->     marks INT
-    -> );
-Query OK, 0 rows affected (0.04 sec)
+CREATE TABLE student (
+    rollno INT PRIMARY KEY,
+    name VARCHAR(50),
+    marks INT
+);
 
-mysql>
-mysql> CREATE TABLE result (
-    ->     rollno INT PRIMARY KEY,
-    ->     name VARCHAR(50),
-    ->     grade VARCHAR(30)
-    -> );
-Query OK, 0 rows affected (0.03 sec)
+-- Create Result table
+CREATE TABLE result (
+    rollno INT PRIMARY KEY,
+    name VARCHAR(50),
+    grade VARCHAR(30)
+);
 
-mysql> INSERT INTO student VALUES
-    -> (1, 'Ravi', 1200),
-    -> (2, 'Sneha', 950),
-    -> (3, 'Kiran', 850),
-    -> (4, 'Riya', 700);
-Query OK, 4 rows affected (0.01 sec)
-Records: 4  Duplicates: 0  Warnings: 0
+-- Insert sample data into Student table
+INSERT INTO student VALUES
+(1, 'Ravi', 1200),
+(2, 'Sneha', 950),
+(3, 'Kiran', 850),
+(4, 'Riya', 700);
 
-mysql> DELIMITER //
-mysql>
-mysql> CREATE FUNCTION funcGrade(p_marks INT)
-    -> RETURNS VARCHAR(30)
-    -> DETERMINISTIC
-    -> BEGIN
-    ->     DECLARE v_grade VARCHAR(30);
-    ->
-    ->     IF p_marks <= 1500 AND p_marks >= 990 THEN
-    ->         SET v_grade = 'Distinction';
-    ->     ELSEIF p_marks <= 989 AND p_marks >= 900 THEN
-    ->         SET v_grade = 'First Class';
-    ->     ELSEIF p_marks <= 899 AND p_marks >= 825 THEN
-    ->         SET v_grade = 'Higher Second Class';
-    ->     ELSE
-    ->         SET v_grade = 'Fail';
-    ->     END IF;
-    ->
-    ->     RETURN v_grade;
-    -> END;
-    -> //
-Query OK, 0 rows affected (0.01 sec)
+-- Create Function funcGrade
+DELIMITER //
+CREATE FUNCTION funcGrade(p_marks INT)
+RETURNS VARCHAR(30)
+DETERMINISTIC
+BEGIN
+    DECLARE v_grade VARCHAR(30);
 
-mysql>
-mysql> DELIMITER ;
-mysql> DELIMITER //
-mysql>
-mysql> CREATE PROCEDURE procGrade(
-    ->     IN p_rollno INT,
-    ->     IN p_name VARCHAR(50),
-    ->     IN p_marks INT
-    -> )
-    -> BEGIN
-    ->     DECLARE v_grade VARCHAR(30);
-    ->     SET v_grade = funcGrade(p_marks);
-    ->
-    ->     INSERT INTO result (rollno, name, grade)
-    ->     VALUES (p_rollno, p_name, v_grade);
-    -> END;
-    -> //
-Query OK, 0 rows affected (0.01 sec)
+    IF p_marks <= 1500 AND p_marks >= 990 THEN
+        SET v_grade = 'Distinction';
+    ELSEIF p_marks <= 989 AND p_marks >= 900 THEN
+        SET v_grade = 'First Class';
+    ELSEIF p_marks <= 899 AND p_marks >= 825 THEN
+        SET v_grade = 'Higher Second Class';
+    ELSE
+        SET v_grade = 'Fail';
+    END IF;
 
-mysql>
-mysql> DELIMITER ;
-mysql> DELIMITER //
-mysql>
-mysql> BEGIN
-    ->     CALL procGrade(1, 'Ravi', 1200);
-    ->     CALL procGrade(2, 'Sneha', 950);
-    ->     CALL procGrade(3, 'Kiran', 850);
-    ->     CALL procGrade(4, 'Riya', 700);
-    -> END;
-    -> //
-ERROR 1064 (42000): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'CALL procGrade(1, 'Ravi', 1200);
+    RETURN v_grade;
+END;
+//
+DELIMITER ;
+
+-- Create Procedure procGrade
+DELIMITER //
+CREATE PROCEDURE procGrade(
+    IN p_rollno INT,
+    IN p_name VARCHAR(50),
+    IN p_marks INT
+)
+BEGIN
+    DECLARE v_grade VARCHAR(30);
+    SET v_grade = funcGrade(p_marks);
+
+    INSERT INTO result (rollno, name, grade)
+    VALUES (p_rollno, p_name, v_grade);
+END;
+//
+DELIMITER ;
+
+-- Create Procedure callProcGrade (to call multiple times easily)
+DELIMITER //
+CREATE PROCEDURE callProcGrade()
+BEGIN
+    CALL procGrade(1, 'Ravi', 1200);
     CALL procGrade(2, 'Sneha', 950);
-    CALL p' at line 2
-mysql>
-mysql> DELIMITER ;
-mysql> DELIMITER //
-mysql>
-mysql> CREATE PROCEDURE callProcGrade()
-    -> BEGIN
-    ->     CALL procGrade(1, 'Ravi', 1200);
-    ->     CALL procGrade(2, 'Sneha', 950);
-    ->     CALL procGrade(3, 'Kiran', 850);
-    ->     CALL procGrade(4, 'Riya', 700);
-    -> END;
-    -> //
-Query OK, 0 rows affected (0.01 sec)
+    CALL procGrade(3, 'Kiran', 850);
+    CALL procGrade(4, 'Riya', 700);
+END;
+//
+DELIMITER ;
 
-mysql>
-mysql> DELIMITER ;
-mysql> CALL callProcGrade();
-Query OK, 1 row affected (0.02 sec)
+-- Call the master procedure to populate the Result table
+CALL callProcGrade();
 
-mysql> SELECT * FROM result;
-+--------+-------+---------------------+
-| rollno | name  | grade               |
-+--------+-------+---------------------+
-|      1 | Ravi  | Distinction         |
-|      2 | Sneha | First Class         |
-|      3 | Kiran | Higher Second Class |
-|      4 | Riya  | Fail                |
-+--------+-------+---------------------+
-4 rows in set (0.00 sec)
-
-mysql>
+-- Display the Result table
+SELECT * FROM result;
